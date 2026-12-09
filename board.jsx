@@ -134,7 +134,6 @@ function useLocal(key, initial) {
 const MEMBERS = [
   { id: 'm1', nameKey: 'm1Name', colorKey: 'm1Color', iconKey: 'm1Icon' },
   { id: 'm2', nameKey: 'm2Name', colorKey: 'm2Color', iconKey: 'm2Icon' },
-  { id: 'm3', nameKey: 'm3Name', colorKey: 'm3Color', iconKey: 'm3Icon' },
 ];
 
 // ── seed ────────────────────────────────────────────────────────────────
