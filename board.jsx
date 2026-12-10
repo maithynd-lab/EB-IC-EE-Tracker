@@ -13,7 +13,7 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "bg": "plain"
 }/*EDITMODE-END*/;
 
-const LS = { tasks: 'ttb_tasks_v2', tags: 'ttb_tags_v3', sort: 'ttb_sort_v2', posts: 'ttb_posts_v2', channels: 'ttb_channels_v1', scope: 'ttb_scope_v1', commNotes: 'ttb_commnotes_v1', projNotes: 'ttb_projnotes_v1' };
+const LS = { tasks: 'ttb_tasks_v2', tags: 'ttb_tags_v3', sort: 'ttb_sort_v2', posts: 'ttb_posts_v2', channels: 'ttb_channels_v1', scope: 'ttb_scope_v1', commNotes: 'ttb_commnotes_v1', projNotes: 'ttb_projnotes_v1', pillars: 'ttb_pillars_v1' };
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 // Chờ window.__db sẵn sàng trước khi subscribe
@@ -94,6 +94,9 @@ function useLocal(key, initial) {
             tagIds: Array.isArray(p.tagIds) ? p.tagIds : [],
             posted: p.posted !== undefined ? p.posted : false,
             phase: p.phase !== undefined ? p.phase : null,
+            pillar: p.pillar !== undefined ? p.pillar : null,
+            contentType: p.contentType !== undefined ? p.contentType : '',
+            refVisualDataUrl: p.refVisualDataUrl !== undefined ? p.refVisualDataUrl : null,
           }));
         }
 
@@ -104,6 +107,7 @@ function useLocal(key, initial) {
         if (key === 'ttb_posts_v2') data = normalizePosts(data);
         if (key === 'ttb_tags_v3' && Array.isArray(data)) data = data.filter(Boolean);
         if (key === 'ttb_channels_v1' && Array.isArray(data)) data = data.filter(Boolean);
+        if (key === 'ttb_pillars_v1' && Array.isArray(data)) data = data.filter(Boolean);
 
         if (data !== null && data !== undefined) {
           setVal(data);
@@ -171,6 +175,16 @@ const SEED_CHANNELS = [
   { id: 'ch3', name: 'LED screen', color: '#F59E0B', icon: '📺' },
   { id: 'ch4', name: 'Knowlet', color: '#8B5CF6', icon: '📘' },
   { id: 'ch5', name: 'LinkedIn', color: '#0A66C2', icon: '💼' },
+];
+const SEED_PILLARS = [
+  { id: 'p1', name: 'Life at Zalopay', color: '#2563EB' },
+  { id: 'p2', name: 'Zalopay Careers', color: '#16A34A' },
+  { id: 'p3', name: 'Zalopay Insiders', color: '#9333EA' },
+  { id: 'p4', name: 'Corp Branding & CSR', color: '#DB2777' },
+  { id: 'p5', name: 'Business News', color: '#D97706' },
+  { id: 'p6', name: 'Zalopay News', color: '#0D9488' },
+  { id: 'p7', name: 'Thrive in Tech', color: '#DC2626' },
+  { id: 'p8', name: 'Khác', color: '#64748B' },
 ];
 const SEED_POSTS = [
   { id: uid(), date: '2026-06-10', title: 'meo meo', channelIds: [], pic: 'm1', url: '', note: '', eventId: null, posted: true },
@@ -687,8 +701,10 @@ function App() {
   const [showTags, setShowTags] = React.useState(false);
   const [posts, setPosts] = useLocal(LS.posts, SEED_POSTS);
   const [channels, setChannels] = useLocal(LS.channels, SEED_CHANNELS);
+  const [pillars, setPillars] = useLocal(LS.pillars, SEED_PILLARS);
   const [commRef, setCommRef] = React.useState(todayISO());
   const [commView, setCommView] = React.useState('grid');
+  const [ebRef, setEbRef] = React.useState(todayISO());
   const [editingPost, setEditingPost] = React.useState(null);
   const [editingEvent, setEditingEvent] = React.useState(null);
   const [revealApp, setRevealApp] = React.useState(false);
@@ -840,6 +856,9 @@ function App() {
   const updatePost = (id, patch) => setPosts((prev) => prev.map((x) => x.id === id ? { ...x, ...patch } : x));
   const deletePost = (id) => { setPosts((prev) => prev.filter((x) => x.id !== id)); setEditingPost(null); };
   const createChannel = (name, color) => { const c = { id: uid(), name, color }; setChannels((prev) => [...prev, c]); return c; };
+  const createPillar = (name, color) => { const p = { id: uid(), name, color }; setPillars((prev) => [...prev, p]); return p; };
+  const updatePillar = (id, patch) => setPillars((prev) => prev.map((x) => x.id === id ? { ...x, ...patch } : x));
+  const deletePillar = (id) => setPillars((prev) => prev.filter((x) => x.id !== id));
   const createEventTag = (name, color) => { const ev = { id: uid(), name, color, date: (editingPost && editingPost.date) || todayISO(), icon: '📅' }; setTags((prev) => [...prev, ev]); return ev; };
   const openNewEvent = (date) => setEditingEvent({ id: uid(), name: '', color: '#8B5CF6', date: date || todayISO(), icon: DEFAULT_EVENT_ICON, startTime: '', endTime: '', isNew: true });
   const openEditEvent = (ev) => setEditingEvent({ ...ev, isNew: false });
@@ -895,7 +914,7 @@ function App() {
         </div>
         <div className="toolbar">
           <div className="seg viewseg">
-            {[['board', 'Board'], ['gantt', 'Gantt Chart']].map(([k, l]) => (
+            {[['board', 'Board'], ['gantt', 'Gantt Chart'], ['ebplan', 'EB Plan']].map(([k, l]) => (
               <button key={k} className={'seg-btn' + (view === k ? ' on' : '')} onClick={() => setView(k)}>{l}</button>
             ))}
           </div>
@@ -942,6 +961,13 @@ function App() {
                         onOpenPost={openEditPost} onNewPost={openNewPost} onNewEvent={openNewEvent} onTogglePosted={togglePosted} onOpenEvent={openEditEvent}
                         onUpdatePost={updatePost} onAddMilestone={addMilestone} onUpdateMilestoneDate={updateMilestoneDate} />
         </main>
+      ) : view === 'ebplan' ? (
+        <main className="page">
+          <EBPlanView posts={posts} pillars={pillars} members={members} channels={channels} events={events}
+                      refDate={ebRef} setRefDate={setEbRef}
+                      onOpenPost={openEditPost} onNewPost={openNewPost} onTogglePosted={togglePosted} onUpdatePost={updatePost}
+                      onCreatePillar={createPillar} onUpdatePillar={updatePillar} onDeletePillar={deletePillar} />
+        </main>
       ) : (
         <main className="report-main">
           <div className="subbar">
@@ -972,8 +998,8 @@ function App() {
       <TagManager open={showTags} tags={tags} tasks={tasks}
                   onUpdate={updateTag} onDelete={deleteTag} onAdd={addTag} onClose={() => setShowTags(false)} />
 
-      <PostEditor post={editingPost} members={members} channels={channels} events={events}
-                  onCreateChannel={createChannel} onCreateEvent={createEventTag}
+      <PostEditor post={editingPost} members={members} channels={channels} events={events} pillars={pillars}
+                  onCreateChannel={createChannel} onCreateEvent={createEventTag} onCreatePillar={createPillar}
                   onCreate={createPost} onUpdate={updatePost} onDelete={deletePost} onClose={() => setEditingPost(null)} />
 
       <EventEditor event={editingEvent} onCreate={createEventRecord} onUpdate={updateTag} onDelete={deleteEventTag} onClose={() => setEditingEvent(null)} />

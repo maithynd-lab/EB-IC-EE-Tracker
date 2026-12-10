@@ -1082,6 +1082,69 @@
     font:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;transition:.12s}
   .phase-add-btn:hover{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,#fff)}
 
+  /* ── EB Plan: gọn, chấm màu thay vì khung sọc, nhỏ để nhìn tổng quan ── */
+  .ebp{padding:14px 26px 40px}
+  .ebp .comm-head{margin:10px 0 10px}
+  .ebp .comm-cells{grid-auto-rows:minmax(70px,auto)}
+  .ebp .comm-cell{padding:3px;gap:2px}
+  .ebp .comm-day{font-size:10.5px;padding:1px 4px}
+  .ebp-stats{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:10px}
+  .ebp-stats b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums;margin-right:3px}
+  .ebp-legend{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .ebp-lchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel);
+    border-radius:99px;padding:3px 9px 3px 7px;font-size:10.5px;font-weight:600;color:var(--muted);opacity:.5;transition:.12s}
+  .ebp-lchip.on{opacity:1;color:var(--ink)}
+  .ebp-lchip i{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+  .ebp-lchip.add{opacity:1;color:var(--accent);border-style:dashed}
+  .ebp-body{display:grid;grid-template-columns:1fr 200px;gap:12px;align-items:start}
+  .ebp-backlog{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);
+    padding:9px;display:flex;flex-direction:column;gap:5px;min-height:140px}
+  .ebp-backlog.dropping{box-shadow:inset 0 0 0 2px var(--accent)}
+  .ebp-backlog-h{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;
+    display:flex;align-items:center;gap:6px;padding:0 2px 2px}
+  .ebp-backlog-h .backlog-n{background:var(--line);color:var(--ink);border-radius:99px;padding:1px 6px;font-size:10px}
+  .ebp-backlog-empty{font-size:11px;color:var(--muted);font-style:italic;padding:4px 2px}
+  .ebp-card{display:flex;align-items:center;gap:5px;padding:3px 5px;border-radius:6px;background:#fff;
+    border:1px solid var(--line);cursor:pointer;font-size:10.5px;line-height:1.3;width:100%;text-align:left}
+  .ebp-card:hover{background:rgba(20,22,30,.04)}
+  .ebp-card[draggable]{cursor:grab}
+  .ebp-card.posted{opacity:.55}
+  .ebp-check{flex-shrink:0;width:13px;height:13px;border-radius:4px;border:1.5px solid #cfd2da;background:#fff;
+    display:grid;place-items:center;color:#fff;cursor:pointer;padding:0}
+  .ebp-card.posted .ebp-check{background:#22C55E;border-color:#22C55E}
+  .ebp-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+  .ebp-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
+  .ebp-title.posted{text-decoration:line-through;color:var(--muted)}
+  .ebp-pic{flex-shrink:0;width:14px;height:14px;border-radius:50%;color:#fff;font-size:7.5px;font-weight:800;
+    display:grid;place-items:center}
+
+  /* content pillar single-select dropdown */
+  .pillarpick{position:relative}
+  .pillarpick-btn{display:flex;align-items:center;gap:7px;width:100%;border:1px solid var(--line);background:#FBFBFA;
+    border-radius:11px;padding:9px 11px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+  .pillarpick-btn:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+  .pillarpick-care{margin-left:auto;color:var(--muted);font-size:11px}
+  .pillarpick-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .pillarpick-pop{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:20;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lift);padding:6px;max-height:260px;overflow-y:auto}
+  .pillarpick-q{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;font-size:12.5px;
+    margin-bottom:5px;outline:none}
+  .pillarpick-q:focus{border-color:var(--accent)}
+  .pillarpick-list{display:flex;flex-direction:column;gap:1px}
+  .pillarpick-opt{display:flex;align-items:center;gap:7px;border:0;background:transparent;border-radius:8px;
+    padding:7px 8px;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);text-align:left}
+  .pillarpick-opt:hover{background:rgba(20,22,30,.05)}
+  .pillarpick-opt.new{color:var(--accent)}
+
+  /* ref visual: dán / kéo-thả ảnh, nén gọn trước khi lưu */
+  .refvis{border:1.5px dashed var(--line);border-radius:12px;padding:10px;min-height:56px;display:flex;
+    align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:12px;position:relative;cursor:pointer}
+  .refvis:focus{outline:none;border-color:var(--accent)}
+  .refvis.has{padding:6px;cursor:default}
+  .refvis img{max-width:100%;max-height:200px;border-radius:8px;display:block}
+  .refvis-x{position:absolute;top:5px;right:5px;width:22px;height:22px;border:0;background:rgba(0,0,0,.55);
+    color:#fff;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+
   @media (prefers-reduced-motion: reduce){
     .intro{display:none}
   }</style>
@@ -1117,6 +1180,7 @@
 <script src="image-slot.js"></script>
 <script type="text/babel" src="events.jsx"></script>
 <script type="text/babel" src="comm.jsx"></script>
+<script type="text/babel" src="ebplan.jsx"></script>
 <script type="text/babel" src="weekplanner.jsx"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";

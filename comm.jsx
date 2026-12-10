@@ -120,7 +120,7 @@ function EventPicker({ events, value, onChange, onCreate }) {
   );
 }
 
-function PostEditor({ post, members, channels, events, onCreateChannel, onCreateEvent, onCreate, onUpdate, onDelete, onClose }) {
+function PostEditor({ post, members, channels, events, pillars, onCreateChannel, onCreateEvent, onCreatePillar, onCreate, onUpdate, onDelete, onClose }) {
   const { draft, set, flush, saveState } = useDraftAutosave(post, {
     onCreate, onUpdate, readyCheck: (d) => d.title.trim().length > 0, debounceMs: 500,
   });
@@ -161,6 +161,22 @@ function PostEditor({ post, members, channels, events, onCreateChannel, onCreate
             </div>
           </div>
 
+          <div className="field-row">
+            <div className="field">
+              <div className="label"><IconTag size={14} /> Content Pillar</div>
+              <PillarPicker pillars={pillars || []} value={draft.pillar || null} onChange={(id) => set({ pillar: id })} onCreate={onCreatePillar} />
+            </div>
+            <div className="field">
+              <div className="label"><IconNote size={14} /> Loại content</div>
+              <input className="textarea" style={{ resize: 'none' }} list="ebp-type-list" value={draft.contentType || ''}
+                     placeholder="Design, Video, Carousel…" onChange={(e) => set({ contentType: e.target.value })} />
+              <datalist id="ebp-type-list">
+                <option value="Design" /><option value="Video" /><option value="Carousel" /><option value="Gif" />
+                <option value="Event images" /><option value="Shorts" /><option value="LinkedIn Article" /><option value="Infographic" />
+              </datalist>
+            </div>
+          </div>
+
           <div className="field">
             <div className="label"><IconTag size={14} /> Channel</div>
             <ChannelPicker channels={channels} value={draft.channelIds || []} onChange={(v) => set({ channelIds: v })} onCreate={onCreateChannel} />
@@ -180,6 +196,11 @@ function PostEditor({ post, members, channels, events, onCreateChannel, onCreate
           <div className="field">
             <div className="label"><IconNote size={14} /> Ghi chú</div>
             <textarea className="textarea" rows={2} value={draft.note} placeholder="Ghi chú ngắn…" onChange={(e) => set({ note: e.target.value })} />
+          </div>
+
+          <div className="field">
+            <div className="label"><IconTag size={14} /> Ref Visual</div>
+            <RefVisualBox value={draft.refVisualDataUrl || null} onChange={(v) => set({ refVisualDataUrl: v })} />
           </div>
 
           <label className="posted-row">
