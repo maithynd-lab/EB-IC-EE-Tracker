@@ -377,9 +377,10 @@ function taskPhase(t, event) {
 function EventBlock({ event, tasks, members, posts, channels, onToggle, onOpen, onAddPrep, onAddTask, onEditEvent, onUpdateEvent, onSetPhase, onSetPostPhase, past, onOpenPost, onTogglePosted, onUpdatePost, onNewPost, onCreateChannel, onImportPosts }) {
   const prep = tasks.filter((t) => t.tagIds.includes(event.id));
   const myPosts = (posts || []).filter((p) => p.eventId === event.id);
-  const done = prep.filter((t) => t.done);
-  const total = prep.length;
-  const pct = total ? Math.round((done.length / total) * 100) : 0;
+  // Đếm cả task lẫn content (post) — khớp với số hiện trong từng cột Pre/During/Post bên dưới.
+  const done = prep.filter((t) => t.done).length + myPosts.filter((p) => p.posted).length;
+  const total = prep.length + myPosts.length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
   const owners = members.filter((m) => prep.some((t) => t.owner === m.id));
   const defOwner = (owners[0] || members[0]).id;
   const [drag, setDrag] = React.useState(null); // { kind: 'task'|'post', id }
@@ -476,7 +477,7 @@ function EventBlock({ event, tasks, members, posts, channels, onToggle, onOpen, 
 
       <div className="event-progress">
         <div className="event-progress-track"><div className="event-progress-bar" style={{ width: pct + '%' }} /></div>
-        <span className="event-progress-lbl">{done.length}/{total} việc · {pct}%</span>
+        <span className="event-progress-lbl">{done}/{total} việc · {pct}%</span>
       </div>
 
 

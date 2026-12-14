@@ -229,8 +229,7 @@ function PostChip({ post, channels, events, onOpen, onToggle, dragProps }) {
   const chs = (post.channelIds || []).map((id) => (channels || []).find((c) => c.id === id)).filter(Boolean);
   const ev = post.eventId ? events.find((e) => e.id === post.eventId) : null;
   return (
-    <div className={'cpost' + (post.posted ? ' posted' : '')} onClick={() => onOpen(post)} {...(dragProps || {})}
-         style={ev ? { borderLeftColor: ev.color, borderLeftWidth: 3 } : undefined}>
+    <div className={'cpost' + (post.posted ? ' posted' : '')} onClick={() => onOpen(post)} {...(dragProps || {})}>
       {ev && <span className="cpost-ev" style={tagStyle(ev.color)}>{ev.name}</span>}
       <div className="cpost-top">
         <button className="cpost-check" onClick={(e) => { e.stopPropagation(); onToggle(post.id, e); }} aria-label="Đã đăng">
