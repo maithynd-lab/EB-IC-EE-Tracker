@@ -691,13 +691,11 @@ function App() {
   const [sort, setSort] = useLocal(LS.sort, 'manual');
   const [taskScope, setTaskScope] = useLocal(LS.scope, 'all');
   const [commNotes, setCommNotes] = useLocal(LS.commNotes, {});
-  const [projNotes, setProjNotes] = useLocal(LS.projNotes, {});
   const dbReady = taskReady && tagReady;
   const [editing, setEditing] = React.useState(null);
   const [drag, setDrag] = React.useState(null);
   const [dropInfo, setDropInfo] = React.useState(null);
   const [view, setView] = React.useState('board');
-  const [ref, setRef] = React.useState(todayISO());
   const [showTags, setShowTags] = React.useState(false);
   const [posts, setPosts] = useLocal(LS.posts, SEED_POSTS);
   const [channels, setChannels] = useLocal(LS.channels, SEED_CHANNELS);
@@ -712,8 +710,6 @@ function App() {
   const [weekFor, setWeekFor] = React.useState(null);
   const [plannerRef, setPlannerRef] = React.useState(todayISO());
   const [doneModalFor, setDoneModalFor] = React.useState(null);
-
-  const range = view === 'week' ? weekRange(ref) : (view === 'month' || view === 'gantt') ? monthRange(ref) : null;
 
   // migrate older saved tasks that predate the completedAt field
   React.useEffect(() => {
@@ -753,12 +749,6 @@ function App() {
       return changed ? next : prev;
     });
   }, [dbReady]);
-  const periodLabel = view === 'week' ? weekLabel(range) : (view === 'month' || view === 'gantt') ? monthLabel(ref) : '';
-  const stepPeriod = (dir) => {
-    if (view === 'week') setRef(addDaysISO(ref, dir * 7));
-    else { const dt = parseISO(ref); setRef(toISO(new Date(dt.getFullYear(), dt.getMonth() + dir, 1))); }
-  };
-
   const members = MEMBERS.map((m) => ({ id: m.id, name: t[m.nameKey], color: t[m.colorKey], icon: t[m.iconKey] }));
   const memberOf = (id) => members.find((m) => m.id === id);
   const customizeMember = (id, patch) => {
@@ -914,7 +904,7 @@ function App() {
         </div>
         <div className="toolbar">
           <div className="seg viewseg">
-            {[['board', 'Board'], ['gantt', 'Gantt Chart'], ['ebplan', 'EB Plan']].map(([k, l]) => (
+            {[['board', 'Board'], ['eb', 'EB']].map(([k, l]) => (
               <button key={k} className={'seg-btn' + (view === k ? ' on' : '')} onClick={() => setView(k)}>{l}</button>
             ))}
           </div>
@@ -961,33 +951,12 @@ function App() {
                         onOpenPost={openEditPost} onNewPost={openNewPost} onNewEvent={openNewEvent} onTogglePosted={togglePosted} onOpenEvent={openEditEvent}
                         onUpdatePost={updatePost} onAddMilestone={addMilestone} onUpdateMilestoneDate={updateMilestoneDate} />
         </main>
-      ) : view === 'ebplan' ? (
+      ) : (
         <main className="page">
-          <EBPlanView posts={posts} pillars={pillars} members={members} channels={channels} events={events}
+          <EBListView posts={posts} pillars={pillars} members={members} channels={channels} events={events}
                       refDate={ebRef} setRefDate={setEbRef}
                       onOpenPost={openEditPost} onNewPost={openNewPost} onTogglePosted={togglePosted} onUpdatePost={updatePost}
                       onCreatePillar={createPillar} onUpdatePillar={updatePillar} onDeletePillar={deletePillar} />
-        </main>
-      ) : (
-        <main className="report-main">
-          <div className="subbar">
-            <div className="period-nav">
-              <button className="iconbtn sm" onClick={() => stepPeriod(-1)} aria-label="Kỳ trước"><IconChevL size={16} /></button>
-              <span className="period-label">{periodLabel}</span>
-              <button className="iconbtn sm" onClick={() => stepPeriod(1)} aria-label="Kỳ sau"><IconChevR size={16} /></button>
-              <button className="btn ghost sm" onClick={() => setRef(todayISO())}>Hôm nay</button>
-            </div>
-            <div className="subbar-title">{view === 'week' ? 'Báo cáo tuần · cho team' : view === 'gantt' ? 'Dashboard projects · Gantt theo tháng' : 'Báo cáo tháng · cho Sếp Hải'}</div>
-            <button className="btn export" onClick={() => window.print()}><IconPrint size={16} /> In / Xuất PDF</button>
-          </div>
-          {view === 'week'
-            ? <WeekView members={members} tasks={tasks} tags={tags} range={range} onOpen={openEdit} />
-            : view === 'gantt'
-            ? <ProjectGantt members={members} tasks={tasks} tags={tags} range={range} onOpen={openEdit}
-                            monthLabel={monthLabel(ref)} onStepMonth={stepPeriod} onToday={() => setRef(todayISO())}
-                            onNewProject={() => openNewEvent(todayISO())} onNewTask={openNewForProject}
-                            onEditProject={openEditEvent} notes={projNotes} setNotes={setProjNotes} />
-            : <MonthView members={members} tasks={tasks} tags={tags} range={range} onOpen={openEdit} />}
         </main>
       )}
 

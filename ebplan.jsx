@@ -1,6 +1,7 @@
-// ebplan.jsx — EB Plan: lịch content Employer Branding (tái dùng data `posts` có sẵn,
-// thêm field pillar/contentType/refVisualDataUrl). Gọn, nhỏ để nhìn tổng quan ít cuộn;
-// không dùng khung sọc màu — pillar hiện bằng chấm tròn nhỏ.
+// ebplan.jsx — EB: list content Employer Branding (tái dùng data `posts` có sẵn,
+// thêm field pillar/contentType/refVisualDataUrl) + calendar tháng nhỏ bên phải,
+// thay cho Gantt Chart. Lọc theo tháng/ngày/pillar; pillar hiện bằng chấm tròn nhỏ,
+// không dùng khung sọc màu.
 
 const EB_DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const NO_PILLAR = '__none__'; // id giả cho bài chưa gắn pillar, dùng khi lọc theo legend
@@ -146,32 +147,8 @@ function PillarManager({ open, pillars, onUpdate, onDelete, onCreate, onClose })
   );
 }
 
-// ── EBCard: thẻ content nhỏ gọn trong ô lịch / sidebar (chấm màu, không sọc) ──
-function EBCard({ post, pillars, members, onOpen, onToggle, dragProps }) {
-  const p = pillarOf(pillars, post.pillar);
-  const pic = members.find((m) => m.id === post.pic);
-  return (
-    <div className={'ebp-card' + (post.posted ? ' posted' : '')} onClick={() => onOpen(post)} {...(dragProps || {})}>
-      <button className="ebp-check" onClick={(e) => { e.stopPropagation(); onToggle(post.id, e); }} aria-label="Đã đăng">
-        {post.posted && <IconCheck size={9} sw={3} />}
-      </button>
-      <i className="ebp-dot" style={{ background: p.color }} title={p.name} />
-      <span className={'ebp-title' + (post.posted ? ' posted' : '')}>{post.title || 'Chưa đặt tên'}</span>
-      {pic && <span className="ebp-pic" style={{ background: pic.color }} title={pic.name}>{(pic.icon || pic.name.charAt(0))}</span>}
-    </div>
-  );
-}
-
-// ── EBPlanView ──────────────────────────────────────────────────────────────
-function EBPlanView({ posts, pillars, members, channels, events, refDate, setRefDate,
-                      onOpenPost, onNewPost, onTogglePosted, onUpdatePost,
-                      onCreatePillar, onUpdatePillar, onDeletePillar }) {
-  const ebPosts = posts || []; // dùng chung data posts (pillarOf tự xử lý khi pillar null/thiếu)
-  const [pillarFilter, setPillarFilter] = React.useState(null); // Set | null = tất cả
-  const [showMgr, setShowMgr] = React.useState(false);
-  const [drag, setDrag] = React.useState(null);
-  const [dropISO, setDropISO] = React.useState(null);
-
+// ── MiniCalendar: lịch tháng thu nhỏ, chỉ số ngày + chấm màu, không chữ ──
+function MiniCalendar({ refDate, byDate, dayFilter, onToggleDay }) {
   const d = parseISO(refDate), y = d.getFullYear(), m = d.getMonth();
   const first = new Date(y, m, 1), startDow = (first.getDay() + 6) % 7;
   const dim = new Date(y, m + 1, 0).getDate();
@@ -180,24 +157,78 @@ function EBPlanView({ posts, pillars, members, channels, events, refDate, setRef
   for (let dd = 1; dd <= dim; dd++) cells.push(dd);
   while (cells.length % 7) cells.push(null);
   const today = todayISO();
+  return (
+    <div className="ebl-mini">
+      <div className="ebl-mini-dow">{EB_DOW.map((w) => <span key={w}>{w.charAt(0)}</span>)}</div>
+      <div className="ebl-mini-grid">
+        {cells.map((dd, i) => {
+          if (dd == null) return <span key={i} className="ebl-mini-cell empty" />;
+          const iso = toISO(new Date(y, m, dd));
+          const items = byDate[iso] || [];
+          return (
+            <button key={i} type="button"
+                    className={'ebl-mini-cell' + (iso === today ? ' today' : '') + (dayFilter === iso ? ' active' : '')}
+                    onClick={() => onToggleDay(iso)}>
+              <span>{dd}</span>
+              {items.length > 0 && (
+                <i className="ebl-mini-dots">
+                  {items.slice(0, 3).map((p, idx) => <b key={idx} style={{ background: p._pc }} />)}
+                </i>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── EBRow: 1 dòng trong bảng list ──
+function EBRow({ post, pillars, members, onOpen, onToggle }) {
+  const p = pillarOf(pillars, post.pillar);
+  const pic = members.find((m) => m.id === post.pic);
+  return (
+    <div className={'ebl-row' + (post.posted ? ' posted' : '')} onClick={() => onOpen(post)}>
+      <button className="ebp-check" onClick={(e) => { e.stopPropagation(); onToggle(post.id, e); }} aria-label="Đã đăng">
+        {post.posted && <IconCheck size={9} sw={3} />}
+      </button>
+      <span className="ebl-pillar"><i style={{ background: p.color }} />{p.name}</span>
+      <span className={'ebl-title' + (post.posted ? ' posted' : '')}>{post.title || 'Chưa đặt tên'}</span>
+      <span className="ebl-meta">{post.contentType || '—'}</span>
+      <span className="ebl-meta">{(post.channelIds || []).length ? post.channelIds.length + ' kênh' : '—'}</span>
+      {pic ? <span className="ebp-pic" style={{ background: pic.color }} title={pic.name}>{pic.icon || pic.name.charAt(0)}</span> : <span className="ebl-meta">—</span>}
+      <span className="ebl-date">{post.date ? fmtDue(post.date) : 'Chưa có ngày'}</span>
+    </div>
+  );
+}
+
+// ── EBListView: bảng list content + calendar tháng nhỏ bên phải (thay Gantt Chart) ──
+function EBListView({ posts, pillars, members, channels, events, refDate, setRefDate,
+                      onOpenPost, onNewPost, onTogglePosted, onUpdatePost,
+                      onCreatePillar, onUpdatePillar, onDeletePillar }) {
+  const ebPosts = posts || [];
+  const [pillarFilter, setPillarFilter] = React.useState(null); // Set | null = tất cả
+  const [dayFilter, setDayFilter] = React.useState(null); // iso | null
+  const [showMgr, setShowMgr] = React.useState(false);
+
+  const d = parseISO(refDate), y = d.getFullYear(), m = d.getMonth();
+  const monthKey = y + '-' + String(m + 1).padStart(2, '0');
 
   const legendPillars = [...pillars, { id: NO_PILLAR, name: 'Chưa gắn', color: '#CBD5E1' }];
-  const visible = pillarFilter ? ebPosts.filter((p) => pillarFilter.has(p.pillar || NO_PILLAR)) : ebPosts;
+  const byPillarFiltered = pillarFilter ? ebPosts.filter((p) => pillarFilter.has(p.pillar || NO_PILLAR)) : ebPosts;
+
   const byDate = {};
-  visible.forEach((p) => { if (p.date) (byDate[p.date] = byDate[p.date] || []).push(p); });
-  const backlog = visible.filter((p) => !p.date).sort((a, b) => (a.posted ? 1 : 0) - (b.posted ? 1 : 0));
-
-  const monthKey = y + '-' + String(m + 1).padStart(2, '0');
-  const inMonth = visible.filter((p) => p.date && p.date.slice(0, 7) === monthKey);
-  const postedN = inMonth.filter((p) => p.posted).length;
-
-  const startDrag = (id) => (e) => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; setDrag(id); };
-  const endDrag = () => { setDrag(null); setDropISO(null); };
-  const dropProps = (iso) => ({
-    onDragOver: (e) => { if (drag) { e.preventDefault(); if (dropISO !== iso) setDropISO(iso); } },
-    onDragLeave: (e) => { if (e.currentTarget === e.target) setDropISO(null); },
-    onDrop: (e) => { e.preventDefault(); if (drag) onUpdatePost(drag, { date: iso === 'backlog' ? null : iso }); setDrag(null); setDropISO(null); },
+  byPillarFiltered.forEach((p) => {
+    if (!p.date) return;
+    const color = pillarOf(pillars, p.pillar).color;
+    (byDate[p.date] = byDate[p.date] || []).push({ ...p, _pc: color });
   });
+
+  const inMonth = byPillarFiltered.filter((p) => p.date && p.date.slice(0, 7) === monthKey);
+  const rows = (dayFilter ? inMonth.filter((p) => p.date === dayFilter) : inMonth)
+    .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const backlog = byPillarFiltered.filter((p) => !p.date);
+  const postedN = inMonth.filter((p) => p.posted).length;
 
   const togglePillarFilter = (id) => {
     setPillarFilter((cur) => {
@@ -206,20 +237,21 @@ function EBPlanView({ posts, pillars, members, channels, events, refDate, setRef
       return next.size === legendPillars.length ? null : next;
     });
   };
+  const toggleDayFilter = (iso) => setDayFilter((cur) => cur === iso ? null : iso);
 
   return (
     <section className="ebp">
       <div className="comm-head">
         <div>
-          <h2>EB Plan</h2>
-          <p>Lịch content Employer Branding · kéo-thả đổi ngày, bấm để sửa</p>
+          <h2>EB</h2>
+          <p>List content Employer Branding · lọc theo tháng, bấm dòng để sửa</p>
         </div>
         <div className="comm-toolbar">
           <div className="period-nav">
-            <button className="iconbtn sm" onClick={() => setRefDate(toISO(new Date(y, m - 1, 1)))} aria-label="Lùi"><IconChevL size={16} /></button>
+            <button className="iconbtn sm" onClick={() => { setRefDate(toISO(new Date(y, m - 1, 1))); setDayFilter(null); }} aria-label="Lùi"><IconChevL size={16} /></button>
             <span className="period-label sm">{monthLabel(refDate)}</span>
-            <button className="iconbtn sm" onClick={() => setRefDate(toISO(new Date(y, m + 1, 1)))} aria-label="Tiến"><IconChevR size={16} /></button>
-            <button className="btn ghost sm" onClick={() => setRefDate(todayISO())}>Hôm nay</button>
+            <button className="iconbtn sm" onClick={() => { setRefDate(toISO(new Date(y, m + 1, 1))); setDayFilter(null); }} aria-label="Tiến"><IconChevR size={16} /></button>
+            <button className="btn ghost sm" onClick={() => { setRefDate(todayISO()); setDayFilter(null); }}>Hôm nay</button>
           </div>
           <button className="btn primary sm" onClick={() => onNewPost(todayISO())}><IconPlus size={14} /> Thêm bài</button>
         </div>
@@ -229,6 +261,7 @@ function EBPlanView({ posts, pillars, members, channels, events, refDate, setRef
         <span><b>{inMonth.length}</b> bài tháng này</span>
         <span><b>{postedN}</b> đã đăng</span>
         <span><b>{backlog.length}</b> chưa có ngày</span>
+        {dayFilter && <button className="ebl-clearday" onClick={() => setDayFilter(null)}>Đang lọc {fmtDue(dayFilter)} ✕</button>}
       </div>
 
       <div className="ebp-legend">
@@ -243,41 +276,32 @@ function EBPlanView({ posts, pillars, members, channels, events, refDate, setRef
         <button className="ebp-lchip add" onClick={() => setShowMgr(true)}>+ Pillar</button>
       </div>
 
-      <div className="ebp-body">
-        <div className="comm-grid">
-          <div className="comm-dow-row">{EB_DOW.map((w) => <span key={w} className="comm-dow">{w}</span>)}</div>
-          <div className="comm-cells">
-            {cells.map((dd, i) => {
-              if (dd == null) return <div key={i} className="comm-cell muted" />;
-              const iso = toISO(new Date(y, m, dd));
-              const items = (byDate[iso] || []);
-              return (
-                <div key={i} className={'comm-cell' + (iso === today ? ' today' : '') + (dropISO === iso ? ' dropping' : '')}
-                     onDoubleClick={() => onNewPost(iso)} {...dropProps(iso)}>
-                  <div className="comm-cell-h">
-                    <span className="comm-day">{dd}</span>
-                    <button className="comm-add" onClick={() => onNewPost(iso)} aria-label="Thêm bài"><IconPlus size={12} /></button>
-                  </div>
-                  <div className="comm-cell-posts">
-                    {items.map((p) => (
-                      <EBCard key={p.id} post={p} pillars={pillars} members={members} onOpen={onOpenPost} onToggle={onTogglePosted}
-                              dragProps={{ draggable: true, onDragStart: startDrag(p.id), onDragEnd: endDrag }} />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+      <div className="ebl-body">
+        <div className="ebl-table">
+          <div className="ebl-row ebl-head">
+            <span /><span>Pillar</span><span>Nội dung</span><span>Loại</span><span>Kênh</span><span>PIC</span><span>Ngày</span>
           </div>
+          <div className="ebl-list">
+            {rows.length === 0 && <div className="ebp-backlog-empty">Không có bài nào trong tháng này.</div>}
+            {rows.map((p) => (
+              <EBRow key={p.id} post={p} pillars={pillars} members={members} onOpen={onOpenPost} onToggle={onTogglePosted} />
+            ))}
+          </div>
+
+          {backlog.length > 0 && (
+            <>
+              <div className="ebp-backlog-h" style={{ marginTop: 8 }}>Chưa có ngày <span className="backlog-n">{backlog.length}</span></div>
+              <div className="ebl-list">
+                {backlog.map((p) => (
+                  <EBRow key={p.id} post={p} pillars={pillars} members={members} onOpen={onOpenPost} onToggle={onTogglePosted} />
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
-        <div className={'ebp-backlog' + (dropISO === 'backlog' ? ' dropping' : '')} {...dropProps('backlog')}>
-          <div className="ebp-backlog-h">Chưa có ngày <span className="backlog-n">{backlog.length}</span></div>
-          {backlog.length === 0
-            ? <div className="ebp-backlog-empty">Không có bài nào đang chờ xếp lịch.</div>
-            : backlog.map((p) => (
-              <EBCard key={p.id} post={p} pillars={pillars} members={members} onOpen={onOpenPost} onToggle={onTogglePosted}
-                      dragProps={{ draggable: true, onDragStart: startDrag(p.id), onDragEnd: endDrag }} />
-            ))}
+        <div className="ebl-side">
+          <MiniCalendar refDate={refDate} byDate={byDate} dayFilter={dayFilter} onToggleDay={toggleDayFilter} />
         </div>
       </div>
 
@@ -286,4 +310,4 @@ function EBPlanView({ posts, pillars, members, channels, events, refDate, setRef
   );
 }
 
-Object.assign(window, { EBPlanView, PillarPicker, RefVisualBox, pillarOf });
+Object.assign(window, { EBListView, PillarPicker, RefVisualBox, pillarOf });
