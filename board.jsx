@@ -13,7 +13,7 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "bg": "plain"
 }/*EDITMODE-END*/;
 
-const LS = { tasks: 'ttb_tasks_v2', tags: 'ttb_tags_v3', sort: 'ttb_sort_v2', posts: 'ttb_posts_v2', channels: 'ttb_channels_v1', scope: 'ttb_scope_v1', commNotes: 'ttb_commnotes_v1', projNotes: 'ttb_projnotes_v1', pillars: 'ttb_pillars_v1' };
+const LS = { tasks: 'ttb_tasks_v2', tags: 'ttb_tags_v3', sort: 'ttb_sort_v2', posts: 'ttb_posts_v2', channels: 'ttb_channels_v1', scope: 'ttb_scope_v1', commNotes: 'ttb_commnotes_v1', projNotes: 'ttb_projnotes_v1', pillars: 'ttb_pillars_v1', ebImported: 'ttb_ebimported_v1' };
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 // Chờ window.__db sẵn sàng trước khi subscribe
@@ -700,6 +700,7 @@ function App() {
   const [posts, setPosts] = useLocal(LS.posts, SEED_POSTS);
   const [channels, setChannels] = useLocal(LS.channels, SEED_CHANNELS);
   const [pillars, setPillars] = useLocal(LS.pillars, SEED_PILLARS);
+  const [ebImported, setEbImported] = useLocal(LS.ebImported, false);
   const [commRef, setCommRef] = React.useState(todayISO());
   const [commView, setCommView] = React.useState('grid');
   const [ebRef, setEbRef] = React.useState(todayISO());
@@ -758,6 +759,56 @@ function App() {
     if (patch.color !== undefined) edits[def.colorKey] = patch.color;
     if (Object.keys(edits).length) setTweak(edits);
   };
+
+  // Nhập 1 lần dữ liệu content LinkedIn thật (Mar–Oct 2026) từ file Excel chị Nguyệt gửi,
+  // thay cho data content cũ dùng tạm. Chỉ chạy đúng 1 lần (chặn bởi ebImported), tự khớp
+  // hoặc tạo mới pillar/channel theo tên, không đụng tới post nào khác đã có.
+  React.useEffect(() => {
+    if (!dbReady || ebImported || !window.EB_IMPORT_LINKEDIN_2026) return;
+    const ALIAS = {
+      'life at zalopay': 'p1', 'zalopay careers': 'p2', 'zalopay insiders': 'p3',
+      'corp branding, csr': 'p4', 'corp branding & csr': 'p4',
+      'business': 'p5', 'business news': 'p5', 'zalopay news': 'p6', 'thrive in tech': 'p7',
+    };
+    let pillarList = pillars.slice();
+    const resolvePillar = (raw) => {
+      const first = (raw || '').split(',')[0].trim();
+      const key = first.toLowerCase();
+      if (!key) return null;
+      if (ALIAS[key]) return ALIAS[key];
+      const existing = pillarList.find((p) => p.name.trim().toLowerCase() === key);
+      if (existing) return existing.id;
+      const created = { id: uid(), name: first, color: TAG_PALETTE[pillarList.length % TAG_PALETTE.length] };
+      pillarList = pillarList.concat([created]);
+      return created.id;
+    };
+    let channelList = channels.slice();
+    let linkedinCh = channelList.find((c) => c.name.toLowerCase() === 'linkedin');
+    if (!linkedinCh) {
+      linkedinCh = { id: uid(), name: 'LinkedIn', color: '#0A66C2', icon: '💼' };
+      channelList = channelList.concat([linkedinCh]);
+    }
+    const defOwner = members[0] ? members[0].id : null;
+    const newPosts = window.EB_IMPORT_LINKEDIN_2026.map((r, i) => ({
+      id: 'eb_import_' + i,
+      date: r.date || null,
+      title: r.title,
+      note: r.note || '',
+      channelIds: [linkedinCh.id],
+      pic: defOwner,
+      url: r.link || '',
+      eventId: null,
+      posted: r.status === 'Posted',
+      phase: null,
+      pillar: resolvePillar(r.pillarRaw),
+      contentType: r.contentType || '',
+      refVisualDataUrl: null,
+    }));
+    setPosts((prev) => [...prev, ...newPosts]);
+    if (pillarList.length !== pillars.length) setPillars(pillarList);
+    if (channelList.length !== channels.length) setChannels(channelList);
+    setEbImported(true);
+  }, [dbReady, ebImported]);
 
   const toggle = (id, ev) => {
     const task = tasks.find((x) => x.id === id);
